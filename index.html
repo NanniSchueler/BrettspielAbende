@@ -117,6 +117,9 @@
         <h1>🎲 Nächster SNSB Brettspielabend</h1>
         <!-- HIER DEN AKTUELLEN TERMIN EINTRAGEN (Wichtig: Auch unten im JS anpassen!) -->
         <div class="date" id="current-event-display">Dienstag, 01. Dezember 2026 – ab 17:30 Uhr</div>
+		<button id="addToCalendarBtn" style="padding: 10px 18px; font-size: 16px; cursor: pointer;">
+		  📅 Termin im Kalender speichern
+		</button>
         <p>Raum: Konferenzraum 110 (1. OG)</p>
 		<p>Abendessen: TK Pizza Baguettes (Beteiligung: 50ct pro Stück)</p>
     </div>
@@ -375,6 +378,56 @@
             }
         }
     </script>
+	<script>
+	  document.getElementById('addToCalendarBtn').addEventListener('click', function () {
+		// 1. Termindaten hier anpassen
+		const event = {
+		  title: 'SNSB Brettspielabend',
+		  description: 'Der nächste SNSB Brettspielabend steht an und wir spielen, worauf wir spontan Lust haben!\n\n' +
+					 'Ablauf:\n' +
+					 '- Ab 17:30 Uhr: Ankommen, Quatschen und Losspielen\n' +
+					 '- Gegen 19:00 Uhr: Abendessen\n\n' + 
+					 'Alle weiteren Infos und die Anmeldung zum Termin findet ihr unter https://nannischueler.github.io/BrettspielAbende/',
+		  location: 'Menzinger Straße 67 - Raum 110',
+		  // Format: JJJJMMTTTHHMMSS (ohne Trennzeichen)
+		  start: '20261201T173000', 
+		  end: '20261201T210000',
+		  timezone: 'Europe/Berlin'
+		};
+
+		// 2. Zeilenumbrüche für das ICS-Format korrekt maskieren
+		const descriptionFormatted = event.description.replace(/\n/g, '\\n');
+
+		// 3. ICS-Inhalt zusammenbauen
+		const icsContent = [
+		  'BEGIN:VCALENDAR',
+		  'VERSION:2.0',
+		  'PRODID:-//Meine Webseite//Termin//DE',
+		  'BEGIN:VEVENT',
+		  `UID:${Date.now()}.improwebsite`,
+		  `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
+		  `DTSTART;TZID=${event.timezone}:${event.start}`,
+		  `DTEND;TZID=${event.timezone}:${event.end}`,
+		  `SUMMARY:${event.title}`,
+		  `DESCRIPTION:${descriptionFormatted}`,
+		  `LOCATION:${event.location}`,
+		  'END:VEVENT',
+		  'END:VCALENDAR'
+		].join('\r\n');
+
+		// 4. Datei erzeugen und Download auslösen
+		const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+		const url = URL.createObjectURL(blob);
+		
+		const link = document.createElement('a');
+		link.href = url;
+		link.setAttribute('download', 'termin.ics');
+		document.body.appendChild(link);
+		link.click();
+		document.body.removeChild(link);
+		URL.revokeObjectURL(url);
+	  });
+	</script>
 </body>
 </html>
 
