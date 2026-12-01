@@ -109,6 +109,10 @@
             margin-top: 2px;
         }
         .hidden { display: none; }
+		
+		#diet-options.hidden {
+			display: none !important;
+		}
     </style>
 </head>
 <body>
@@ -133,11 +137,28 @@
             <div class="form-stack">
                 <input type="text" id="name-input" placeholder="Dein Vor- und Nachname *">
                 <input type="text" id="game-input" placeholder="Spielwunsch oder eigenes Spiel (optional)">
-                
-                <label class="checkbox-group">
-                    <input type="checkbox" id="dinner-input">
-                    <span>🍕 Ich bin auch beim gemeinsamen Abendessen dabei</span>
-                </label>
+				
+				<label class="checkbox-group" style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px;">
+					<span style="display: flex; align-items: center; gap: 8px;">
+						<input type="checkbox" id="dinner-input" onchange="toggleDietOptions()">
+						<span>🍕 Ich bin auch beim gemeinsamen Abendessen dabei</span>
+					</span>
+
+					<div id="diet-options" class="hidden" style="display: flex; flex-wrap: wrap; gap: 14px; margin-left: 24px;">
+						<label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
+							<input type="radio" name="diet-input" value="normal" checked>
+							🍗 Alles
+						</label>
+						<label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
+							<input type="radio" name="diet-input" value="vegetarisch">
+							🥦 Vegetarisch
+						</label>
+						<label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
+							<input type="radio" name="diet-input" value="vegan">
+							🌱 Vegan
+						</label>
+					</div>
+				</label>
 
                 <button id="submit-btn" onclick="register()">Dabei!</button>
             </div>
@@ -241,143 +262,176 @@
             showAttendees();
         }
 
+		function toggleDietOptions() {
+			const dinnerChecked = document.getElementById('dinner-input').checked;
+			const dietBox = document.getElementById('diet-options');
+
+			if (dinnerChecked) {
+				dietBox.classList.remove('hidden');
+			} else {
+				dietBox.classList.add('hidden');
+				const defaultRadio = document.querySelector('input[name="diet-input"][value="normal"]');
+				if (defaultRadio) defaultRadio.checked = true;
+			}
+		}
+
         async function register() {
-            const nameInput = document.getElementById('name-input');
-            const gameInput = document.getElementById('game-input');
-            const dinnerInput = document.getElementById('dinner-input');
-            const btn = document.getElementById('submit-btn');
+        const nameInput = document.getElementById('name-input');
+        const gameInput = document.getElementById('game-input');
+        const dinnerInput = document.getElementById('dinner-input');
+        const btn = document.getElementById('submit-btn');
 
-            const name = nameInput.value.trim();
-            const spielwunsch = gameInput.value.trim();
-            const abendessen = dinnerInput.checked;
+        const name = nameInput.value.trim();
+        const spielwunsch = gameInput.value.trim();
+        const abendessen = dinnerInput.checked;
 
-            if (!name) {
-                alert('Bitte gib deinen Namen ein!');
-                return;
-            }
-
-            btn.disabled = true;
-            btn.textContent = 'Speichere...';
-
-            try {
-                const response = await fetch(API_URL, {
-                    method: 'POST',
-                    headers: { ...HEADERS, 'Prefer': 'return=representation' },
-                    body: JSON.stringify({ 
-                        name: name, 
-                        event_id: EVENT_ID,
-                        spielwunsch: spielwunsch,
-                        abendessen: abendessen
-                    })
-                });
-
-                if (!response.ok) {
-                    const err = await response.json();
-                    throw new Error(err.message || 'Fehler beim Speichern');
-                }
-
-                const data = await response.json();
-                if (data && data.length > 0) {
-                    localStorage.setItem(STORAGE_KEY, data[0].id);
-                    nameInput.value = '';
-                    gameInput.value = '';
-                    dinnerInput.checked = false;
-                    showAttendees();
-                }
-            } catch (error) {
-                console.error(error);
-                alert('Fehler: ' + error.message);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Dabei!';
-            }
+        let ernaehrung = 'keine';
+        if (abendessen) {
+            const selectedDiet = document.querySelector('input[name="diet-input"]:checked');
+            ernaehrung = selectedDiet ? selectedDiet.value : 'normal';
         }
 
-        async function unregister() {
-            const entryId = localStorage.getItem(STORAGE_KEY);
-            if (!entryId || entryId === 'undefined') {
-                localStorage.removeItem(STORAGE_KEY);
-                location.reload();
-                return;
-            }
-
-            if (!confirm('Möchtest du dich wirklich vom Brettspielabend abmelden?')) {
-                return;
-            }
-
-            try {
-                const response = await fetch(`${API_URL}?id=eq.${entryId}`, {
-                    method: 'DELETE',
-                    headers: HEADERS
-                });
-
-                if (!response.ok) {
-                    throw new Error('Löschen fehlgeschlagen');
-                }
-
-                localStorage.removeItem(STORAGE_KEY);
-                document.getElementById('list-section').classList.add('hidden');
-                document.getElementById('signup-section').classList.remove('hidden');
-            } catch (error) {
-                alert('Fehler beim Abmelden: ' + error.message);
-            }
+        if (!name) {
+            alert('Bitte gib deinen Namen ein!');
+            return;
         }
 
-        async function showAttendees() {
-            document.getElementById('signup-section').classList.add('hidden');
-            document.getElementById('list-section').classList.remove('hidden');
+        btn.disabled = true;
+        btn.textContent = 'Speichere...';
 
-            const list = document.getElementById('attendees-list');
-            const statsBox = document.getElementById('summary-stats');
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { ...HEADERS, 'Prefer': 'return=representation' },
+                body: JSON.stringify({
+                    name: name,
+                    event_id: EVENT_ID,
+                    spielwunsch: spielwunsch,
+                    abendessen: abendessen,
+                    ernaehrung: ernaehrung
+                })
+            });
 
-            try {
-                const response = await fetch(`${API_URL}?event_id=eq.${EVENT_ID}&select=name,spielwunsch,abendessen&order=created_at.asc`, {
-                    method: 'GET',
-                    headers: HEADERS
-                });
+            if (!response.ok) {
+                const err = await response.json();
+                throw new Error(err.message || 'Fehler beim Speichern');
+            }
 
-                if (!response.ok) {
-                    throw new Error('Laden fehlgeschlagen');
+            const data = await response.json();
+            if (data && data.length > 0) {
+                localStorage.setItem(STORAGE_KEY, data[0].id);
+                nameInput.value = '';
+                gameInput.value = '';
+                dinnerInput.checked = false;
+                toggleDietOptions();
+                showAttendees();
+            }
+        } catch (error) {
+            console.error(error);
+            alert('Fehler: ' + error.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Dabei!';
+        }
+    }
+
+    async function unregister() {
+        const entryId = localStorage.getItem(STORAGE_KEY);
+        if (!entryId || entryId === 'undefined') {
+            localStorage.removeItem(STORAGE_KEY);
+            location.reload();
+            return;
+        }
+
+        if (!confirm('Möchtest du dich wirklich vom Brettspielabend abmelden?')) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_URL}?id=eq.${entryId}`, {
+                method: 'DELETE',
+                headers: HEADERS
+            });
+
+            if (!response.ok) {
+                throw new Error('Löschen fehlgeschlagen');
+            }
+
+            localStorage.removeItem(STORAGE_KEY);
+            document.getElementById('list-section').classList.add('hidden');
+            document.getElementById('signup-section').classList.remove('hidden');
+        } catch (error) {
+            alert('Fehler beim Abmelden: ' + error.message);
+        }
+    }
+
+    async function showAttendees() {
+        document.getElementById('signup-section').classList.add('hidden');
+        document.getElementById('list-section').classList.remove('hidden');
+
+        const list = document.getElementById('attendees-list');
+        const statsBox = document.getElementById('summary-stats');
+
+        try {
+            const response = await fetch(`${API_URL}?event_id=eq.${EVENT_ID}&select=name,spielwunsch,abendessen,ernaehrung&order=created_at.asc`, {
+                method: 'GET',
+                headers: HEADERS
+            });
+
+            if (!response.ok) {
+                throw new Error('Laden fehlgeschlagen');
+            }
+
+            const data = await response.json();
+            list.innerHTML = '';
+
+            const totalCount = data.length;
+            const dinnerEntries = data.filter(entry => entry.abendessen);
+            const dinnerCount = dinnerEntries.length;
+            const vegCount = dinnerEntries.filter(entry => entry.ernaehrung === 'vegetarisch').length;
+            const veganCount = dinnerEntries.filter(entry => entry.ernaehrung === 'vegan').length;
+
+            statsBox.textContent = `👥 ${totalCount} Teilnehmer gesamt  |  🍕 ${dinnerCount} Abendessen (🥦 ${vegCount} , 🌱 ${veganCount})`;
+
+            data.forEach(entry => {
+                const li = document.createElement('li');
+
+                const infoDiv = document.createElement('div');
+                const nameStrong = document.createElement('strong');
+                nameStrong.textContent = '🎲 ' + entry.name;
+                infoDiv.appendChild(nameStrong);
+
+                if (entry.spielwunsch) {
+                    const wishSpan = document.createElement('span');
+                    wishSpan.className = 'game-wish';
+                    wishSpan.textContent = 'Spielwunsch: ' + entry.spielwunsch;
+                    infoDiv.appendChild(wishSpan);
                 }
+                li.appendChild(infoDiv);
 
-                const data = await response.json();
-                list.innerHTML = '';
+                if (entry.abendessen) {
+                    const badge = document.createElement('span');
+                    badge.className = 'badge-dinner';
 
-                const totalCount = data.length;
-                const dinnerCount = data.filter(entry => entry.abendessen).length;
-                statsBox.textContent = `👥 ${totalCount} Teilnehmer gesamt  |  🍕 ${dinnerCount} beim Abendessen`;
-
-                data.forEach(entry => {
-                    const li = document.createElement('li');
-                    
-                    const infoDiv = document.createElement('div');
-                    const nameStrong = document.createElement('strong');
-                    nameStrong.textContent = '🎲 ' + entry.name;
-                    infoDiv.appendChild(nameStrong);
-
-                    if (entry.spielwunsch) {
-                        const wishSpan = document.createElement('span');
-                        wishSpan.className = 'game-wish';
-                        wishSpan.textContent = 'Spielwunsch: ' + entry.spielwunsch;
-                        infoDiv.appendChild(wishSpan);
-                    }
-                    li.appendChild(infoDiv);
-
-                    if (entry.abendessen) {
-                        const badge = document.createElement('span');
-                        badge.className = 'badge-dinner';
+                    if (entry.ernaehrung === 'vegan') {
+                        badge.textContent = '🌱 Abendessen (vegan)';
+                    } else if (entry.ernaehrung === 'vegetarisch') {
+                        badge.textContent = '🥦 Abendessen (vegetarisch)';
+                    } else {
                         badge.textContent = '🍕 Abendessen';
-                        li.appendChild(badge);
                     }
 
-                    list.appendChild(li);
-                });
-            } catch (error) {
-                console.error(error);
-                list.innerHTML = '<li>Fehler beim Laden der Liste.</li>';
-            }
+                    li.appendChild(badge);
+                }
+
+                list.appendChild(li);
+            });
+        } catch (error) {
+            console.error(error);
+            list.innerHTML = '<li>Fehler beim Laden der Liste.</li>';
         }
-    </script>
+    }
+	</script>
 	<script>
 	  document.getElementById('addToCalendarBtn').addEventListener('click', function () {
 		// 1. Termindaten hier anpassen
