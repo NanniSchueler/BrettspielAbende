@@ -391,7 +391,7 @@
             const vegCount = dinnerEntries.filter(entry => entry.ernaehrung === 'vegetarisch').length;
             const veganCount = dinnerEntries.filter(entry => entry.ernaehrung === 'vegan').length;
 
-            statsBox.textContent = `👥 ${totalCount} Teilnehmer gesamt  |  🍕 ${dinnerCount} Abendessen (🥦 ${vegCount} , 🌱 ${veganCount})`;
+            statsBox.textContent = `👥 ${totalCount} Teilnehmer gesamt  |  🍕 ${dinnerCount} Abendessen (🥦 ${vegCount} - 🌱 ${veganCount})`;
 
             data.forEach(entry => {
                 const li = document.createElement('li');
@@ -414,9 +414,9 @@
                     badge.className = 'badge-dinner';
 
                     if (entry.ernaehrung === 'vegan') {
-                        badge.textContent = '🌱 Abendessen (vegan)';
+                        badge.textContent = '🌱 Abendessen';
                     } else if (entry.ernaehrung === 'vegetarisch') {
-                        badge.textContent = '🥦 Abendessen (vegetarisch)';
+                        badge.textContent = '🥦 Abendessen';
                     } else {
                         badge.textContent = '🍕 Abendessen';
                     }
