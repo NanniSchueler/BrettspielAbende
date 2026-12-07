@@ -113,6 +113,76 @@
 		#diet-options.hidden {
 			display: none !important;
 		}
+		.nl-modal {
+			border: none;
+			border-radius: 12px;
+			padding: 0;
+			max-width: 400px;
+			width: 90%;
+			box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+			font-family: inherit;
+		}
+
+		/* Dunkler Hintergrund hinter dem Popup */
+		.nl-modal::backdrop {
+			background: rgba(0, 0, 0, 0.5);
+			backdrop-filter: blur(2px);
+		}
+
+		.nl-content {
+			padding: 24px;
+			position: relative;
+		}
+
+		.nl-close {
+			position: absolute;
+			top: 12px;
+			right: 14px;
+			background: none;
+			border: none;
+			font-size: 1.5rem;
+			cursor: pointer;
+			color: #666;
+		}
+
+		#newsletter-form {
+			display: flex;
+			gap: 8px;
+			margin-top: 16px;
+		}
+
+		#newsletter-email {
+			flex: 1;
+			padding: 10px 12px;
+			border: 1px solid #ccc;
+			border-radius: 6px;
+			font-size: 1rem;
+		}
+
+		#newsletter-submit {
+		    padding: 10px 16px;
+		    border: none;
+		    border-radius: 6px;
+		    background: #219150;
+		    color: white;
+		    font-weight: bold;
+		    cursor: pointer;
+		}
+		
+		#newsletter-submit:hover:not(:disabled) {
+		    background: #1b7943;
+		}
+
+		#newsletter-submit:disabled {
+			opacity: 0.6;
+			cursor: not-allowed;
+		}
+
+		.nl-feedback {
+			margin-top: 12px;
+			font-size: 0.9rem;
+			min-height: 1.2em;
+		}
     </style>
 </head>
 <body>
@@ -184,6 +254,11 @@
             <!--<li><strong>Donnerstag, 17. Dezember 2026</strong> – Letzte Runde 2026</li> -->
             <li><strong>Neue Termine für 2027 kommen im Januar!</strong> </li>
         </ul>
+		<h2>✉️ Newsletter</h2>
+		<p>Du möchtest per Mail über den nächsten Spieletermin informiert werden?
+		</p>
+		<p>Dann trage dich gerne <a href="#" id="open-newsletter" style="color: #2c3e50; font-weight: bold; text-decoration: underline;">HIER für den Newsletter</a> ein.
+		</p>
 	</div>
 	<div class="card">
         <h2>ℹ️ Infos & Ablauf</h2>
@@ -242,6 +317,26 @@
 		  <dt><strong>Mehr folgt...</strong></dt>
 		</dl>
 	</div>
+	
+	<dialog id="newsletter-modal" class="nl-modal">
+	  <div class="nl-content">
+		<button type="button" id="close-newsletter" class="nl-close" aria-label="Schließen">&times;</button>
+		<h3>Brettspiel-Newsletter</h3>
+		<p>Erhalte eine kurze Info per Mail, sobald ein neuer Termin feststeht!</p>
+		
+		<form id="newsletter-form">
+		  <input 
+			type="email" 
+			id="newsletter-email" 
+			placeholder="deine@email.de" 
+			required 
+		  />
+		  <button type="submit" id="newsletter-submit">Eintragen</button>
+		</form>
+		
+		<p id="newsletter-feedback" class="nl-feedback"></p>
+	  </div>
+	</dialog>
 
     <script>
         // ==========================================
@@ -434,9 +529,73 @@
             list.innerHTML = '<li>Fehler beim Laden der Liste.</li>';
         }
     }
+	
+	const modal = document.getElementById('newsletter-modal');
+	const openBtn = document.getElementById('open-newsletter');
+	const closeBtn = document.getElementById('close-newsletter');
+	const form = document.getElementById('newsletter-form');
+	const emailInput = document.getElementById('newsletter-email');
+	const submitBtn = document.getElementById('newsletter-submit');
+	const feedback = document.getElementById('newsletter-feedback');
+
+	// Popup öffnen
+	openBtn.addEventListener('click', (e) => {
+		e.preventDefault();
+		feedback.textContent = '';
+		modal.showModal();
+	});
+
+	// Popup schließen über X-Button
+	closeBtn.addEventListener('click', () => {
+		modal.close();
+	});
+
+	// Popup schließen bei Klick außerhalb des Fensters
+	modal.addEventListener('click', (e) => {
+		if (e.target === modal) {
+		  modal.close();
+		}
+	});
+
+	// Formular absenden
+	form.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		const email = emailInput.value.trim().toLowerCase();
+
+		submitBtn.disabled = true;
+		feedback.style.color = '#555';
+		feedback.textContent = 'Wird eingetragen...';
+
+		const { error } = await supabase
+		  .from('newsletter_subscribers')
+		  .insert([{ email }]);
+
+		submitBtn.disabled = false;
+
+		if (error) {
+		  // Postgres Error-Code 23505 = Unique-Constraint verletzt (E-Mail existiert schon)
+		  if (error.code === '23505') {
+			feedback.style.color = '#d97706';
+			feedback.textContent = 'Du stehst bereits auf der Liste!';
+		  } else {
+			feedback.style.color = '#dc2626';
+			feedback.textContent = 'Fehler beim Eintragen. Bitte versuche es später nochmal.';
+			console.error(error);
+		  }
+		  return;
+		}
+
+		feedback.style.color = '#16a34a';
+		feedback.textContent = 'Super, du bist eingetragen!';
+		form.reset();
+
+		// Schließt das Popup nach 1,5 Sekunden automatisch
+		setTimeout(() => modal.close(), 1500);
+	});
+	
 	</script>
 	<script>
-	  document.getElementById('addToCalendarBtn').addEventListener('click', function () {
+	    document.getElementById('addToCalendarBtn').addEventListener('click', function () {
 		const event = {
 		  title: 'SNSB Brettspielabend',
 		  description: 'Der nächste SNSB Brettspielabend steht an und wir spielen, worauf wir spontan Lust haben!\n\n' +
