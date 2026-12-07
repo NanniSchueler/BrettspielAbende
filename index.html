@@ -119,12 +119,13 @@
 
     <div class="card hero">
         <h1>🎲 Nächster SNSB Brettspielabend</h1>
-        <!-- HIER DEN AKTUELLEN TERMIN EINTRAGEN (Wichtig: Auch unten im JS anpassen!) -->
+        <!-- HIER MUSS WAS GEÄNDERT WERDEN -->
         <div class="date" id="current-event-display">Donnerstag, 17. Dezember 2026 – ab 17:30 Uhr</div>
 		<button id="addToCalendarBtn" style="padding: 10px 18px; font-size: 16px; cursor: pointer;">
 		  📅 Termin im Kalender speichern
 		</button>
         <p>Raum: Konferenzraum 110 (1. OG)</p>
+		<!-- HIER MUSS WAS GEÄNDERT WERDEN -->
 		<p>Abendessen: Spaghetti Carbonara oder veganem Pesto (Beteiligung 2-3€)</p>
     </div>
 
@@ -178,7 +179,8 @@
     <!-- WEITERE TERMINE & INFOS -->
     <div class="card">
         <h2>📅 Weitere geplante Termine</h2>
-        <ul>
+        <!-- HIER MUSS WAS GEÄNDERT WERDEN -->
+		<ul>
             <!--<li><strong>Donnerstag, 17. Dezember 2026</strong> – Letzte Runde 2026</li> -->
             <li><strong>Neue Termine für 2027 kommen im Januar!</strong> </li>
         </ul>
@@ -247,7 +249,8 @@
         // ==========================================
         const SUPABASE_URL = 'https://fvfndqhqdecefofbnktp.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_D6OBZz_ZraNSOas_rVAlBg_ATvBPOnR';
-        const EVENT_ID = '2026-12-17'; 
+        <!-- HIER MUSS WAS GEÄNDERT WERDEN -->
+		const EVENT_ID = '2026-12-17'; 
         // ==========================================
 
         const API_URL = `${SUPABASE_URL}/rest/v1/anmeldungen`;
@@ -434,7 +437,6 @@
 	</script>
 	<script>
 	  document.getElementById('addToCalendarBtn').addEventListener('click', function () {
-		// 1. Termindaten hier anpassen
 		const event = {
 		  title: 'SNSB Brettspielabend',
 		  description: 'Der nächste SNSB Brettspielabend steht an und wir spielen, worauf wir spontan Lust haben!\n\n' +
@@ -443,7 +445,7 @@
 					 '- Gegen 19:00 Uhr: Abendessen\n\n' + 
 					 'Alle weiteren Infos und die Anmeldung zum Termin findet ihr unter https://nannischueler.github.io/BrettspielAbende/',
 		  location: 'Menzinger Straße 67 - Raum 110',
-		  // Format: JJJJMMTTTHHMMSS (ohne Trennzeichen)
+		  <!-- HIER MUSS WAS GEÄNDERT WERDEN -->
 		  start: '20261217T173000', 
 		  end: '20261217T210000',
 		  timezone: 'Europe/Berlin'
@@ -475,6 +477,7 @@
 		
 		const link = document.createElement('a');
 		link.href = url;
+		<!-- HIER MUSS WAS GEÄNDERT WERDEN -->
 		link.setAttribute('download', 'termin-brettspiele-26-12-17.ics');
 		document.body.appendChild(link);
 		link.click();
